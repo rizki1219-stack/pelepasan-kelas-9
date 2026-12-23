@@ -1,0 +1,6 @@
+{
+  "name": "Cek Pembayaran Siswa Kelas 9",
+  "description": "Portal pencarian status pembayaran, riwayat cicilan, dan sisa tunggakan siswa kelas 9A–9H yang terhubung langsung ke Google Sheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
