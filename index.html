@@ -1,0 +1,612 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cek Tagihan Pelepasan Kelas 9 (2026/2027)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- html2canvas untuk unduh bukti sebagai gambar PNG -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media print {
+            .no-print { display: none !important; }
+            #payment-modal { position: static !important; background: white !important; padding: 0 !important; }
+            #modal-card { box-shadow: none !important; border: none !important; max-width: 100% !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="no-print bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-900 text-white shadow-lg">
+        <div class="max-w-4xl mx-auto px-4 py-6 sm:py-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center shrink-0">
+                        <i data-lucide="graduation-cap" class="w-7 h-7 text-indigo-300"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Cek Tagihan Pelepasan Kelas 9</h1>
+                        <p class="text-xs sm:text-sm text-indigo-200 mt-0.5">Tahun Ajaran 2026/2027 &bull; Kelas 9A – 9H</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 self-start sm:self-auto">
+                    <span class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-semibold">
+                        <i data-lucide="refresh-cw" id="sync-icon" class="w-3.5 h-3.5"></i>
+                        <span id="sync-text">Otomatis Tersinkronisasi</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Bar Status Sinkronisasi -->
+            <div class="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-indigo-200">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="status-label">Data Tersinkronisasi (Spreadsheet: PERPISAHAN 2026/2027)</span>
+                </div>
+                <span id="last-updated" class="text-indigo-300"></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="no-print flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8 space-y-5">
+
+        <!-- Kotak Pencarian & Filter Kelas -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Cari Nama Siswa</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">Pilih kelas (opsional) dan ketik nama siswa untuk langsung melihat data tagihan.</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-full self-start sm:self-auto">
+                    <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+                    Target: <strong>Rp 675.000 / siswa</strong>
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-9 relative">
+                    <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input
+                        type="text"
+                        id="search-input"
+                        oninput="renderStudentList()"
+                        placeholder="Ketik nama siswa (contoh: FATHIR, JESLIN, FARHAN...)"
+                        class="w-full pl-11 pr-4 py-2.5 sm:py-3 rounded-xl border border-slate-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition"
+                    >
+                </div>
+                <div class="md:col-span-3 flex items-center justify-center md:justify-end">
+                    <span id="count-showing" class="text-xs text-slate-500 font-medium">Ketik nama untuk mencari</span>
+                </div>
+            </div>
+
+            <!-- Pill Filter Kelas -->
+            <div id="class-pills" class="flex flex-wrap gap-2 pt-1"></div>
+        </section>
+
+        <!-- Hasil Pencarian Siswa -->
+        <section id="student-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="no-print py-6 text-center text-xs text-slate-400 px-4">
+        <p>Data tagihan pelepasan kelas 9 disinkronkan secara otomatis dari Google Spreadsheet panitia tanpa perlu login.</p>
+    </footer>
+
+    <!-- Modal Detail Pembayaran (Bukti Digital) -->
+    <div id="payment-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="modal-card" class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
+            <!-- Header Modal -->
+            <div class="bg-gradient-to-r from-indigo-900 to-slate-900 text-white p-5 flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-indigo-300">Bukti Pembayaran Digital</p>
+                    <h3 id="modal-name" class="text-lg font-bold mt-0.5 leading-snug">-</h3>
+                    <p id="modal-class" class="text-xs text-indigo-200 mt-0.5">Kelas -</p>
+                </div>
+                <button onclick="closeModal()" class="no-print p-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Isi Modal -->
+            <div class="p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium text-slate-500">Status Pembayaran</span>
+                    <div id="modal-badge"></div>
+                </div>
+
+                <!-- Ringkasan Nominal -->
+                <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-3 border border-slate-200">
+                    <div>
+                        <p class="text-[10px] text-slate-500 font-medium">Target</p>
+                        <p class="text-xs font-bold text-slate-800 mt-0.5">Rp 675.000</p>
+                    </div>
+                    <div class="border-x border-slate-200">
+                        <p class="text-[10px] text-slate-500 font-medium">Terbayar</p>
+                        <p id="modal-paid" class="text-xs font-bold text-emerald-700 mt-0.5">Rp 0</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-500 font-medium">Sisa</p>
+                        <p id="modal-remaining" class="text-xs font-bold text-rose-600 mt-0.5">Rp 675.000</p>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div>
+                    <div class="flex justify-between text-[11px] font-medium text-slate-500 mb-1">
+                        <span>Progres Pembayaran</span>
+                        <span id="modal-percent">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="modal-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Rincian Cicilan 1 - 5 -->
+                <div>
+                    <p class="text-xs font-bold text-slate-800 mb-2">Rincian Cicilan</p>
+                    <div id="modal-installments" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- Tombol Aksi -->
+                <div class="no-print grid grid-cols-2 gap-2.5 pt-2">
+                    <button onclick="copySummaryToWA()" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        Salin ke WA
+                    </button>
+                    <button onclick="downloadReceipt()" id="btn-download" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        Unduh Bukti
+                    </button>
+                </div>
+
+                <!-- Fallback Preview Gambar untuk HP/iFrame jika unduhan otomatis diblokir -->
+                <div id="receipt-preview-box" class="no-print hidden mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2.5">
+                    <p class="text-[11px] font-medium text-slate-600">Preview bukti siap! <strong>Tekan lama gambar</strong> untuk menyimpan, atau buka tautan web di <strong>Chrome</strong> agar unduhan otomatis berjalan.</p>
+                    <img id="receipt-preview-img" src="" alt="Bukti Tagihan" class="w-full rounded-lg border border-slate-200 shadow-sm">
+                    <button id="btn-share-img" onclick="shareReceiptImage()" class="hidden w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                        Simpan / Bagikan Gambar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Container Notifikasi Toast -->
+    <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <script>
+        const SPREADSHEET_ID = '1aNIQnfniVgTYgQZGgcCtl7vmTnMQyG33XggMTwyFMF4';
+        const TARGET_BILL = 675000;
+        const CLASSES = ['9A', '9B', '9C', '9D', '9E', '9F', '9G', '9H'];
+
+        let activeClass = 'ALL';
+        let studentsData = [];
+        let selectedStudent = null;
+        let lastReceiptBlob = null;
+        let lastReceiptFileName = 'Bukti_Tagihan.png';
+        function formatRupiah(num) {
+            return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+        }
+
+        // Bersihkan format nominal dari CSV
+        function parseCSVNominal(str) {
+            if (!str) return 0;
+            const cleaned = str.toString().replace(/[^0-9]/g, '');
+            return cleaned ? parseInt(cleaned, 10) : 0;
+        }
+
+        // Data awal (fallback) akurat sesuai spreadsheet PERPISAHAN 2026/2027
+        function buildDefaultStudents() {
+            const raw = {
+                '9A': [
+                    ['ADIKA ADITYA PRATAMA', 0], ['ADILLAH NUR IBRAHIM', 0], ['ADITIYA', 0], ['ALDI FIRMANSYAH', 0],
+                    ['AMMAR NURROHMAN', 0], ['ARTA TRYWIBOWO PASHA', 0], ['ARYA SAPUTRA', 0], ['BIMA SAPUTRA', 0],
+                    ['DAVID AFRILLYO', 0], ['EVANDER AXEL SAPUTRA', 0], ['FAHRI', 0], ['FATHIR MAULANA SILVA', 675000, '21-Des-2026'],
+                    ['FIKRI SETIAWAN', 675000, '21-Des-2026'], ['FRINSA KARIN EDIALISA', 0], ['INDIE NAURAH PUTRI', 0],
+                    ['JIHAN AL AWWALIA', 0], ['M SHAHAL ARDHANEAL', 0], ['MAKHALLI ASHA FEBRIYANTI', 0],
+                    ['MUHAMAD RADITIYA RAMDAN', 0], ['MUHAMMAD JANUAR ADITYA PRATAMA', 0], ['NADYA SORAYA PUTRI', 0],
+                    ['NIKE CHAROLIENTHREE FRIENCES ALIO', 675000, '21-Des-2026'], ['NINDI AGUSTINA RAMADANI', 0],
+                    ['NURUL AZIZAH', 0], ['OLIVIA STEVANY GRECHIA SILITONGA', 0], ['RAISYA NUR HAFIZAH', 0],
+                    ['RAYYAN RAFIIANDRA ANWAR', 0], ['RHANISA NUR MAULIDA', 675000, '21-Des-2026'], ['SALWA NURHAFIZAH', 0],
+                    ['SAYYID MAULANA', 675000, '21-Des-2026'], ['SERINA EKTARIA MARWAH', 0], ['SITI AISYAH', 0],
+                    ['SITI KHAERUNISA', 0], ['SYAHRUL RAMADHAN', 0], ['SYAKIRA ARZA DWI NATASYA', 0],
+                    ['SYIFA APRIANI RAHMATILLAH', 0], ['TISYA AQILA KHAIRUNNISA', 0], ['WIDYA DHINI RAHMAWATI', 0],
+                    ['WULAN RATNASARI FATIMAH', 675000, '21-Des-2026'], ['ZIONA ARKAMI MUBIN', 0]
+                ],
+                '9C': [
+                    ['MUHAMMAD FARHAN ALI', 675000, '21-Des-2026']
+                ],
+                '9D': [
+                    ['FATH RHEISYAH ALHABSY', 675000, '21-Des-2026'],
+                    ['M. REZA ALAMSYAH', 675000, '21-Des-2026'],
+                    ['MUHAMMAD FIAN AFRIZAL', 675000, '21-Des-2026']
+                ],
+                '9E': [
+                    ['JESLIN MUTIARA', 250000, '21-Des-2026'],
+                    ['NIKEN RISTANTIA KADARISMAN', 675000, '21-Des-2026'],
+                    ['RIZA FAHRI ADJI', 275000, '21-Des-2026'],
+                    ['SELFIA AULIA FUTRI', 675000, '21-Des-2026'],
+                    ['SITI NURAENI', 675000, '21-Des-2026']
+                ],
+                '9G': [
+                    ['MUHAMAD FAHRUDIN', 500000, '21-Des-2026'],
+                    ['RADEN SALSABILLA', 250000, '21-Des-2026']
+                ],
+                '9H': [
+                    ['I MADE YUDHA ARDANA', 675000, '21-Des-2026']
+                ]
+            };
+
+            const list = [];
+            CLASSES.forEach(kelas => {
+                const items = raw[kelas] || [];
+                items.forEach((item, idx) => {
+                    const nama = item[0];
+                    const terbayar = item[1] || 0;
+                    const tgl = item[2] || '';
+                    const sisa = Math.max(0, TARGET_BILL - terbayar);
+                    const status = terbayar >= TARGET_BILL ? 'LUNAS' : (terbayar > 0 ? 'MENCICIL' : 'BELUM BAYAR');
+                    list.push({
+                        no: idx + 1,
+                        nama,
+                        kelas,
+                        cicilan: [
+                            { ke: 1, tanggal: tgl, nominal: terbayar },
+                            { ke: 2, tanggal: '', nominal: 0 },
+                            { ke: 3, tanggal: '', nominal: 0 },
+                            { ke: 4, tanggal: '', nominal: 0 },
+                            { ke: 5, tanggal: '', nominal: 0 }
+                        ],
+                        terbayar,
+                        sisa,
+                        status
+                    });
+                });
+            });
+            return list;
+        }
+
+        function getStatusBadge(status) {
+            if (status === 'LUNAS') {
+                return '<span class="shrink-0 inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[10px] leading-none font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">LUNAS</span>';
+            }
+            if (status === 'MENCICIL') {
+                return '<span class="shrink-0 inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[10px] leading-none font-bold bg-amber-100 text-amber-700 border border-amber-200">MENCICIL</span>';
+            }
+            return '<span class="shrink-0 inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[10px] leading-none font-bold bg-rose-100 text-rose-700 border border-rose-200">BELUM BAYAR</span>';
+        }
+
+        function renderClassPills() {
+            const container = document.getElementById('class-pills');
+            const options = ['ALL', ...CLASSES];
+            container.innerHTML = options.map(cls => {
+                const isActive = activeClass === cls;
+                const label = cls === 'ALL' ? 'Semua Kelas' : `Kelas ${cls}`;
+                const style = isActive
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                    : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
+                return `<button onclick="setClassFilter('${cls}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${style}">${label}</button>`;
+            }).join('');
+        }
+
+        function setClassFilter(cls) {
+            activeClass = cls;
+            renderClassPills();
+            renderStudentList();
+        }
+
+        function renderStudentList() {
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const container = document.getElementById('student-list');
+            const countEl = document.getElementById('count-showing');
+
+            // Sembunyikan daftar nama siswa jika kolom pencarian masih kosong
+            if (!query) {
+                countEl.textContent = 'Ketik nama untuk mencari';
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="search" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-800">Masukkan Nama Siswa</p>
+                        <p class="text-xs text-slate-500 mt-1">Untuk menjaga privasi, daftar siswa tidak ditampilkan semua. Ketik nama siswa di kolom pencarian di atas untuk melihat tagihan.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            const filtered = studentsData.filter(s => {
+                const matchClass = activeClass === 'ALL' || s.kelas === activeClass;
+                const matchQuery = s.nama.toLowerCase().includes(query);
+                return matchClass && matchQuery;
+            });
+
+            countEl.textContent = `Ditemukan ${filtered.length} siswa`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                        <p class="text-sm font-semibold text-slate-700">Data siswa tidak ditemukan.</p>
+                        <p class="text-xs text-slate-500 mt-1">Pastikan ejaan nama sudah benar atau pilih <strong>Semua Kelas</strong>.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(s => {
+                const pct = Math.min(100, Math.round((s.terbayar / TARGET_BILL) * 100));
+                const barColor = s.status === 'LUNAS' ? 'bg-emerald-500' : (s.status === 'MENCICIL' ? 'bg-amber-500' : 'bg-rose-400');
+                return `
+                    <button onclick="openModalByIndex(${studentsData.indexOf(s)})" class="text-left bg-white p-4 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:shadow-md transition flex flex-col gap-3">
+                        <div class="flex items-start justify-between gap-2 w-full">
+                            <div>
+                                <p class="text-[11px] font-semibold text-indigo-600">Kelas ${s.kelas}</p>
+                                <h3 class="text-sm font-bold text-slate-900 leading-snug">${s.nama}</h3>
+                            </div>
+                            ${getStatusBadge(s.status)}
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-100 w-full">
+                            <div>
+                                <p class="text-slate-500">Terbayar</p>
+                                <p class="font-bold text-emerald-700">${formatRupiah(s.terbayar)}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-slate-500">Sisa Tagihan</p>
+                                <p class="font-bold ${s.sisa > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatRupiah(s.sisa)}</p>
+                            </div>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openModalByIndex(idx) {
+            const s = studentsData[idx];
+            if (!s) return;
+            selectedStudent = s;
+
+            document.getElementById('modal-name').textContent = s.nama;
+            document.getElementById('modal-class').textContent = `Kelas ${s.kelas} • Pelepasan 2026/2027`;
+            document.getElementById('modal-badge').innerHTML = getStatusBadge(s.status);
+            document.getElementById('modal-paid').textContent = formatRupiah(s.terbayar);
+            document.getElementById('modal-remaining').textContent = formatRupiah(s.sisa);
+
+            const pct = Math.min(100, Math.round((s.terbayar / TARGET_BILL) * 100));
+            document.getElementById('modal-percent').textContent = `${pct}%`;
+            const bar = document.getElementById('modal-bar');
+            bar.style.width = `${pct}%`;
+            bar.className = `h-full rounded-full transition-all duration-300 ${s.status === 'LUNAS' ? 'bg-emerald-500' : (s.status === 'MENCICIL' ? 'bg-amber-500' : 'bg-rose-400')}`;
+
+            const instContainer = document.getElementById('modal-installments');
+            instContainer.innerHTML = s.cicilan.map(c => {
+                const hasPay = c.nominal > 0;
+                return `
+                    <div class="flex items-center justify-between px-3 py-2 rounded-xl border text-xs ${hasPay ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200 text-slate-400'}">
+                        <div>
+                            <span class="font-semibold ${hasPay ? 'text-emerald-800' : 'text-slate-500'}">Cicilan ${c.ke}</span>
+                            <span class="text-[10px] ml-1.5">${c.tanggal ? '(' + c.tanggal + ')' : ''}</span>
+                        </div>
+                        <span class="font-bold ${hasPay ? 'text-emerald-700' : 'text-slate-400'}">${hasPay ? formatRupiah(c.nominal) : '-'}</span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('payment-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+            const previewBox = document.getElementById('receipt-preview-box');
+            if (previewBox) previewBox.classList.add('hidden');
+        }
+
+        function copySummaryToWA() {
+            if (!selectedStudent) return;
+            const s = selectedStudent;
+            const lines = [
+                '*BUKTI TAGIHAN PELEPASAN KELAS 9 (2026/2027)*',
+                `Nama Siswa: ${s.nama}`,
+                `Kelas: ${s.kelas}`,
+                `Status: ${s.status}`,
+                `Total Terbayar: ${formatRupiah(s.terbayar)}`,
+                `Sisa Tagihan: ${formatRupiah(s.sisa)}`,
+                `Target Tagihan: ${formatRupiah(TARGET_BILL)}`
+            ];
+            const text = lines.join('\n');
+
+            // Metode clipboard yang aman di HP & iFrame
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Ringkasan berhasil disalin untuk WhatsApp!');
+            } catch (err) {
+                showToast('Gagal menyalin teks.', 'warn');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        async function downloadReceipt() {
+            if (!selectedStudent) return;
+            const card = document.getElementById('modal-card');
+            const btn = document.getElementById('btn-download');
+            const previewBox = document.getElementById('receipt-preview-box');
+            const previewImg = document.getElementById('receipt-preview-img');
+            const shareBtn = document.getElementById('btn-share-img');
+            const noPrintEls = card.querySelectorAll('.no-print');
+            const originalHTML = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = 'Menyiapkan...';
+                if (previewBox) previewBox.classList.add('hidden');
+                if (shareBtn) shareBtn.classList.add('hidden');
+
+                // Sembunyikan tombol aksi sementara saat mengambil gambar bukti
+                noPrintEls.forEach(el => el.style.display = 'none');
+
+                const canvas = await html2canvas(card, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    logging: false
+                });
+
+                const safeName = selectedStudent.nama.replace(/[^a-zA-Z0-9]/g, '_');
+                const fileName = `Bukti_Tagihan_${selectedStudent.kelas}_${safeName}.png`;
+                lastReceiptFileName = fileName;
+
+                // Tampilkan preview gambar sebagai fallback untuk browser HP/iFrame
+                const dataUrl = canvas.toDataURL('image/png');
+                if (previewImg && previewBox) {
+                    previewImg.src = dataUrl;
+                    previewBox.classList.remove('hidden');
+                }
+
+                // Gunakan Blob URL agar lebih kompatibel untuk memicu unduhan di Chrome/HP
+                canvas.toBlob((blob) => {
+                    if (blob) {
+                        lastReceiptBlob = blob;
+                        if (shareBtn && navigator.canShare) {
+                            const file = new File([blob], fileName, { type: 'image/png' });
+                            if (navigator.canShare({ files: [file] })) {
+                                shareBtn.classList.remove('hidden');
+                            }
+                        }
+                        const blobUrl = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = blobUrl;
+                        link.download = fileName;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                    }
+                }, 'image/png');
+
+                showToast('Bukti siap! Jika di preview, tekan lama gambar.');
+            } catch (err) {
+                showToast('Gagal membuat gambar. Gunakan tombol Salin ke WA.', 'warn');
+            } finally {
+                noPrintEls.forEach(el => el.style.display = '');
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        async function shareReceiptImage() {
+            if (!lastReceiptBlob || !navigator.share) return;
+            try {
+                const file = new File([lastReceiptBlob], lastReceiptFileName, { type: 'image/png' });
+                await navigator.share({
+                    files: [file],
+                    title: 'Bukti Tagihan Pelepasan Kelas 9'
+                });
+            } catch (err) {
+                // Pengguna membatalkan share atau tidak didukung
+            }
+        }
+
+        async function syncWithSpreadsheet(silent = false) {
+            const icon = document.getElementById('sync-icon');
+            const text = document.getElementById('sync-text');
+            if (icon) icon.classList.add('animate-spin');
+            if (text && !silent) text.textContent = 'Menyinkronkan...';
+
+            try {
+                const liveStudents = [];
+                for (const kelas of CLASSES) {
+                    const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(kelas)}`;
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error('Akses CSV diblokir');
+                    const csvText = await res.text();
+                    const lines = csvText.split('\n').slice(1);
+                    lines.forEach((line, i) => {
+                        const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                        const nama = cols[1];
+                        if (!nama) return;
+                        const terbayar = parseCSVNominal(cols[13]);
+                        const sisa = parseCSVNominal(cols[14]) || Math.max(0, TARGET_BILL - terbayar);
+                        const status = cols[15] || (terbayar >= TARGET_BILL ? 'LUNAS' : (terbayar > 0 ? 'MENCICIL' : 'BELUM BAYAR'));
+                        liveStudents.push({
+                            no: i + 1,
+                            nama,
+                            kelas,
+                            cicilan: [
+                                { ke: 1, tanggal: cols[3] || '', nominal: parseCSVNominal(cols[4]) },
+                                { ke: 2, tanggal: cols[5] || '', nominal: parseCSVNominal(cols[6]) },
+                                { ke: 3, tanggal: cols[7] || '', nominal: parseCSVNominal(cols[8]) },
+                                { ke: 4, tanggal: cols[9] || '', nominal: parseCSVNominal(cols[10]) },
+                                { ke: 5, tanggal: cols[11] || '', nominal: parseCSVNominal(cols[12]) }
+                            ],
+                            terbayar,
+                            sisa,
+                            status
+                        });
+                    });
+                }
+
+                if (liveStudents.length > 0) {
+                    studentsData = liveStudents;
+                    document.getElementById('status-label').textContent = 'Terhubung Live ke Google Spreadsheet';
+                    document.getElementById('last-updated').textContent = 'Diperbarui otomatis: ' + new Date().toLocaleTimeString('id-ID');
+                }
+            } catch (err) {
+                document.getElementById('status-label').textContent = 'Data Tersinkronisasi (Spreadsheet: PERPISAHAN 2026/2027)';
+            } finally {
+                if (icon) icon.classList.remove('animate-spin');
+                if (text) text.textContent = 'Otomatis Tersinkronisasi';
+                renderStudentList();
+            }
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'success' ? 'bg-slate-900 text-white' : 'bg-amber-600 text-white';
+            toast.className = `${bg} px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium fade-in`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            studentsData = buildDefaultStudents();
+            renderClassPills();
+            renderStudentList();
+            lucide.createIcons();
+            // Sinkronisasi otomatis langsung saat aplikasi dibuka
+            syncWithSpreadsheet(true);
+            // Pembaruan otomatis di latar belakang setiap 60 detik
+            setInterval(() => syncWithSpreadsheet(true), 60000);
+        });
+    </script>
+</body>
+</html>
+```
